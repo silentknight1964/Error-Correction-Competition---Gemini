@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape the Syntax Vault</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+        
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background-color: #050505;
+            color: #60a5fa; /* Tailwind blue-400 */
+            overflow-x: hidden;
+        }
+
+        /* CRT Screen Effects */
+        .crt-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 100, 255, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .scanline {
+            width: 100%; height: 100px;
+            background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(96,165,250,0.1) 50%, rgba(0,0,0,0) 100%);
+            opacity: 0.1;
+            position: absolute; bottom: 100%;
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+            z-index: 49;
+        }
+
+        @keyframes scanline {
+            0% { bottom: 100%; }
+            100% { bottom: -100px; }
+        }
+
+        /* UI Animations & Styles */
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .glitch-text {
+            animation: glitch 2s linear infinite;
+        }
+        @keyframes glitch {
+            2%, 64% { transform: translate(2px,0) skew(0deg); }
+            4%, 60% { transform: translate(-2px,0) skew(0deg); }
+            62% { transform: translate(0,0) skew(5deg); }
+        }
+
+        .neon-border {
+            border: 1px solid #1e40af; /* blue-800 */
+            box-shadow: 0 0 10px rgba(30, 64, 175, 0.5), inset 0 0 10px rgba(30, 64, 175, 0.2);
+            background-color: rgba(5, 5, 5, 0.8);
+        }
+
+        .input-terminal {
+            background-color: #000;
+            border: 1px solid #1d4ed8;
+            color: #60a5fa;
+            transition: all 0.3s ease;
+        }
+        .input-terminal:focus {
+            outline: none;
+            border-color: #60a5fa;
+            box-shadow: 0 0 15px rgba(96, 165, 250, 0.4);
+        }
+
+        .input-terminal::placeholder {
+            color: #1e3a8a; /* blue-900 */
+        }
+
+        /* Custom Scrollbar for Textarea */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #1d4ed8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 relative">
+    
+    <!-- Screen Effects -->
+    <div class="crt-overlay"></div>
+    <div class="scanline"></div>
+
+    <!-- Main Container -->
+    <div id="app" class="neon-border rounded-lg w-full max-w-3xl overflow-hidden min-h-[500px] flex flex-col relative z-10 backdrop-blur-sm">
+        
+        <!-- HEADER -->
+        <header class="border-b border-blue-800 p-4 flex justify-between items-center bg-black/60">
+            <h1 class="text-xl font-bold tracking-widest text-blue-500 glitch-text uppercase">/// SYNTAX VAULT ESCAPE</h1>
+            <div id="game-stats" class="hidden flex gap-4 text-sm font-semibold">
+                <div class="border border-blue-700 px-3 py-1 bg-blue-950/30">Integrity: <span id="ui-score" class="text-blue-300">0</span></div>
+                <div class="border border-blue-700 px-3 py-1 bg-blue-950/30">Timer: <span id="ui-time" class="text-blue-300">00:00</span></div>
+            </div>
+        </header>
+
+        <!-- SCREEN 1: SETUP -->
+        <div id="screen-setup" class="p-8 flex-1 flex flex-col justify-center fade-in">
+            <h2 class="text-2xl font-bold mb-8 text-center text-blue-500 tracking-widest uppercase">System Initialization</h2>
+            
+            <div class="space-y-6 max-w-md mx-auto w-full">
+                <div>
+                    <label class="block text-xs font-bold text-blue-600 mb-1 uppercase tracking-wider">> Enter Agent Alias</label>
+                    <input type="text" id="student-name" placeholder="E.g., Agent Smith" class="input-terminal w-full rounded px-4 py-3">
+                </div>
+                
+                <div>
+                    <label class="block text-xs font-bold text-blue-600 mb-1 uppercase tracking-wider">> Upload Encryption Matrix (.json)</label>
+                    <input type="file" id="json-upload" accept=".json" class="input-terminal w-full text-sm file:mr-4 file:py-2 file:px-4 file:border-0 file:text-sm file:font-bold file:bg-blue-900 file:text-blue-400 hover:file:bg-blue-800 transition cursor-pointer rounded px-2 py-2">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-blue-600 mb-1 uppercase tracking-wider">> Select Vault Rooms (Range)</label>
+                    <div class="flex items-center gap-3">
+                        <input type="number" id="range-start" min="1" value="1" class="input-terminal w-full rounded px-4 py-3 text-center">
+                        <span class="text-blue-700 font-bold">TO</span>
+                        <input type="number" id="range-end" min="1" value="10" class="input-terminal w-full rounded px-4 py-3 text-center">
+                    </div>
+                </div>
+
+                <button id="btn-help" type="button" class="w-full bg-black hover:bg-blue-950/60 text-orange-400 border border-orange-800 font-black uppercase tracking-widest py-3 rounded transition mt-4 shadow-[0_0_10px_rgba(154,52,18,0.25)]">
+                    [ HELP / SYSTEM GUIDE ]
+                </button>
+
+                <button id="btn-prompt-access" type="button" class="w-full bg-black hover:bg-purple-950/60 text-purple-400 border border-purple-800 font-black uppercase tracking-widest py-3 rounded transition mt-3 shadow-[0_0_10px_rgba(126,34,206,0.25)]">
+                    [ JSON GENERATOR PROMPT ]
+                </button>
+
+                <button id="btn-start" class="w-full bg-blue-600 hover:bg-blue-500 text-black font-black uppercase tracking-widest py-4 rounded shadow-[0_0_10px_rgba(30,64,175,1)] transition mt-6 disabled:opacity-50 disabled:cursor-not-allowed">
+                    [ Initiate Escape Sequence ]
+                </button>
+                <div id="setup-error" class="text-red-500 text-sm text-center font-bold hidden border border-red-800 bg-red-950/50 py-2 mt-2"></div>
+
+                <div class="mt-8 pt-6 border-t border-blue-900/50">
+                    <label class="block text-[10px] font-bold text-blue-800 mb-1 uppercase tracking-wider">Admin Override (Optional)</label>
+                    <input type="password" id="teacher-password" placeholder="Admin Password" class="input-terminal w-full rounded px-4 py-2 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <!-- JSON GENERATOR PROMPT PASSWORD MODAL -->
+        <div id="prompt-password-modal" class="hidden fixed inset-0 z-[95] bg-black/90 backdrop-blur-sm p-4 items-center justify-center">
+            <div class="neon-border rounded-lg w-full max-w-sm bg-black p-6">
+                <div class="flex items-start justify-between gap-4 mb-5">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-[0.22em] text-purple-500 font-bold mb-1">Admin Tool</p>
+                        <h2 class="text-xl font-black uppercase tracking-widest text-purple-400">Prompt Access</h2>
+                    </div>
+                    <button id="btn-close-prompt-password" type="button" class="bg-black hover:bg-purple-950 border border-purple-800 text-purple-400 font-black px-4 py-2 rounded text-xl leading-none">×</button>
+                </div>
+
+                <label class="block text-xs font-bold text-purple-600 mb-2 uppercase tracking-wider">> Enter Prompt Password</label>
+                <input type="password" id="prompt-password-input" placeholder="Password" class="input-terminal w-full rounded px-4 py-3">
+
+                <div id="prompt-password-error" class="hidden text-red-500 text-sm text-center font-bold border border-red-800 bg-red-950/50 py-2 mt-3 rounded">
+                    ACCESS DENIED
+                </div>
+
+                <button id="btn-unlock-prompt" type="button" class="w-full bg-purple-800 hover:bg-purple-700 text-purple-100 border border-purple-600 font-black uppercase tracking-widest py-3 rounded transition mt-5">
+                    [ UNLOCK PROMPT ]
+                </button>
+            </div>
+        </div>
+
+        <!-- JSON GENERATOR PROMPT MODAL -->
+        <div id="json-prompt-modal" class="hidden fixed inset-0 z-[100] bg-black/95 backdrop-blur-sm p-4 items-center justify-center">
+            <div class="neon-border rounded-lg w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col bg-black">
+                <div class="p-5 md:p-6 flex items-start justify-between gap-4 border-b border-purple-800">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-[0.22em] text-purple-500 font-bold mb-1">Admin Tool</p>
+                        <h2 class="text-2xl md:text-3xl font-black uppercase tracking-widest text-purple-400">/// JSON GENERATOR PROMPT</h2>
+                        <p class="text-sm text-purple-700 mt-2">Copy this prompt into ChatGPT or another AI tool to generate compatible exercise files.</p>
+                    </div>
+                    <button id="btn-close-json-prompt" type="button" class="bg-black hover:bg-purple-950 border border-purple-800 text-purple-400 font-black px-4 py-2 rounded text-xl leading-none">×</button>
+                </div>
+
+                <div class="p-5 md:p-6 overflow-y-auto">
+                    <pre id="json-generator-prompt-text" class="whitespace-pre-wrap bg-purple-950/10 border border-purple-900 rounded p-5 text-sm md:text-base text-blue-200 leading-relaxed font-mono"></pre>
+                </div>
+
+                <div class="p-5 md:p-6 flex flex-col sm:flex-row gap-3 sm:items-center border-t border-purple-800">
+                    <span id="prompt-copy-status" class="hidden sm:mr-auto text-green-400 text-sm font-bold uppercase tracking-wider">Prompt copied.</span>
+                    <button id="btn-copy-prompt" type="button" class="bg-purple-800 hover:bg-purple-700 text-purple-100 border border-purple-600 font-black uppercase tracking-widest py-3 px-6 rounded transition">
+                        [ COPY PROMPT ]
+                    </button>
+                    <button id="btn-close-json-prompt-bottom" type="button" class="bg-black hover:bg-blue-950 border border-blue-700 text-blue-400 font-black uppercase tracking-widest py-3 px-6 rounded transition">
+                        [ CLOSE ]
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- HELP MODAL -->
+        <div id="help-modal" class="hidden fixed inset-0 z-[80] bg-black/90 backdrop-blur-sm p-4 items-center justify-center">
+            <div class="neon-border rounded-lg w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col bg-black">
+                <div class="p-5 md:p-6 flex items-start justify-between gap-4 border-b border-blue-800">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-[0.22em] text-orange-500 font-bold mb-1">System Documentation</p>
+                        <h2 class="text-2xl md:text-3xl font-black uppercase tracking-widest text-blue-400">/// HELP — SYNTAX VAULT ESCAPE</h2>
+                        <p class="text-sm text-blue-700 mt-2">Introduction, controls, scoring, tools, admin features and mission reporting.</p>
+                    </div>
+                    <button id="btn-close-help" type="button" class="bg-black hover:bg-blue-950 border border-blue-700 text-blue-400 font-black px-4 py-2 rounded text-xl leading-none">×</button>
+                </div>
+
+                <div class="p-5 md:p-6 overflow-y-auto space-y-5 text-blue-300">
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">01 // What is Syntax Vault Escape?</h3>
+                        <p class="leading-relaxed text-blue-300/80">
+                            Syntax Vault Escape is an individual English error-correction game. Each incorrect sentence is presented as a corrupted signal in a locked vault room.
+                            The player must type the complete corrected sentence to bypass the lock and advance through the selected rooms.
+                        </p>
+                        <p class="leading-relaxed text-blue-300/80 mt-3">
+                            The app records score, total time, hint use and detailed per-question performance. At the end, it produces a mission report and allows the results to be exported as JSON.
+                        </p>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">02 // System Initialization</h3>
+                        <div class="space-y-3 text-blue-300/80">
+                            <p><strong class="text-blue-400">Enter Agent Alias:</strong> Enter the student's name or alias. It is stored in the final mission report and download log.</p>
+                            <p><strong class="text-blue-400">Upload Encryption Matrix (.json):</strong> Load a compatible JSON exercise file containing the incorrect sentence, correct sentence and hints.</p>
+                            <p><strong class="text-blue-400">Select Vault Rooms (Range):</strong> Choose which numbered items to play. For example, 1 TO 10 runs only the first ten questions from the uploaded file.</p>
+                            <p><strong class="text-blue-400">Admin Override (Optional):</strong> Enter the administrator password to enable hidden teacher information during gameplay.</p>
+                            <p><strong class="text-blue-400">HELP / SYSTEM GUIDE:</strong> Opens this guide.</p>
+                            <p><strong class="text-blue-400">Initiate Escape Sequence:</strong> Starts the mission after a valid alias, JSON file and room range are supplied.</p>
+                        </div>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">03 // Solving a Vault Room</h3>
+                        <div class="space-y-3 text-blue-300/80">
+                            <p>The faulty sentence appears under <strong class="text-red-400">Syntax Anomaly Detected</strong>.</p>
+                            <p>Type the <strong class="text-blue-200">complete corrected sentence</strong> into the correction box.</p>
+                            <p>Press <strong class="text-blue-400">Attempt Bypass</strong> to check the answer.</p>
+                            <p>If correct, the room is cleared and <strong class="text-blue-400">Proceed to Next Room ➔</strong> appears.</p>
+                            <p>If incorrect, integrity decreases and the player may try again.</p>
+                            <p>The checker ignores differences in capitalization, repeated spaces and final punctuation marks.</p>
+                        </div>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">04 // Integrity / Scoring</h3>
+                        <div class="grid sm:grid-cols-2 gap-3">
+                            <div class="border border-blue-800 bg-black/60 rounded p-4">
+                                <div class="text-blue-400 font-bold">Correct answer</div>
+                                <div class="text-xs text-blue-700 mt-1">+1 Integrity</div>
+                            </div>
+                            <div class="border border-red-900 bg-red-950/20 rounded p-4">
+                                <div class="text-red-400 font-bold">Incorrect attempt</div>
+                                <div class="text-xs text-red-700 mt-1">−1 Integrity</div>
+                            </div>
+                            <div class="border border-orange-900 bg-orange-950/20 rounded p-4">
+                                <div class="text-orange-400 font-bold">Run Tool 1</div>
+                                <div class="text-xs text-orange-700 mt-1">−1 Integrity</div>
+                            </div>
+                            <div class="border border-orange-900 bg-orange-950/20 rounded p-4">
+                                <div class="text-orange-400 font-bold">Run Tool 2</div>
+                                <div class="text-xs text-orange-700 mt-1">−1 Integrity</div>
+                            </div>
+                            <div class="border border-red-900 bg-red-950/20 rounded p-4 sm:col-span-2">
+                                <div class="text-red-400 font-bold">Force Override</div>
+                                <div class="text-xs text-red-700 mt-1">−2 Integrity; the correct answer is inserted automatically.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">05 // System Override Tools</h3>
+                        <div class="space-y-3 text-blue-300/80">
+                            <p><strong class="text-orange-400">Run Tool 1:</strong> Displays the first, gentler hint from the JSON file.</p>
+                            <p><strong class="text-orange-400">Run Tool 2:</strong> Unlocks after Tool 1 and displays the stronger second hint.</p>
+                            <p><strong class="text-red-400">Force Override:</strong> Unlocks after Tool 2, fills in the correct sentence and ends the room without an independent solution.</p>
+                            <p>The tools therefore unlock progressively: Tool 1 → Tool 2 → Force Override.</p>
+                        </div>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">06 // Admin Override</h3>
+                        <p class="leading-relaxed text-blue-300/80">
+                            If the correct Admin password is entered on the setup screen, an <strong class="text-purple-300">Admin Intel</strong> panel becomes visible during gameplay.
+                            It shows the stored target correction, Decryption 1 and Decryption 2 for the current question.
+                        </p>
+                        <p class="leading-relaxed text-blue-300/80 mt-3">
+                            This mode is intended for teacher supervision. In normal student mode, these answers remain hidden.
+                        </p>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">07 // Live Mission Data</h3>
+                        <div class="space-y-3 text-blue-300/80">
+                            <p><strong class="text-blue-400">Integrity:</strong> Current score after correct answers, wrong attempts and tool penalties.</p>
+                            <p><strong class="text-blue-400">Timer:</strong> Total elapsed mission time.</p>
+                            <p><strong class="text-blue-400">Location:</strong> Shows the current room number and total number of selected rooms.</p>
+                        </div>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">08 // Mission Report</h3>
+                        <div class="space-y-3 text-blue-300/80">
+                            <p>After the final room, the mission report displays the agent alias and four key results:</p>
+                            <p><strong class="text-blue-400">Final Integrity:</strong> Final score.</p>
+                            <p><strong class="text-blue-400">Time Elapsed:</strong> Total completion time.</p>
+                            <p><strong class="text-blue-400">Decrypt Accuracy:</strong> Number and percentage of rooms solved independently.</p>
+                            <p><strong class="text-blue-400">Tools Used:</strong> Total number of hint/override tool uses.</p>
+                        </div>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">09 // Download Log</h3>
+                        <p class="leading-relaxed text-blue-300/80">
+                            The <strong class="text-blue-400">Download Log</strong> button exports a JSON performance report containing the agent alias, mission date,
+                            total locks, final integrity level, total time, decryption accuracy, total override tools used and a detailed log.
+                        </p>
+                        <p class="leading-relaxed text-blue-300/80 mt-3">
+                            Each detailed item records the faulty sentence, correct target, player's final answer, attempts, hints used, whether the question was solved independently and time spent.
+                        </p>
+                    </section>
+
+                    <section class="border border-blue-900 bg-blue-950/20 rounded p-5">
+                        <h3 class="text-lg font-black uppercase tracking-widest text-orange-400 mb-3">10 // Reboot</h3>
+                        <p class="leading-relaxed text-blue-300/80">
+                            The <strong class="text-blue-400">Reboot</strong> button returns the app to System Initialization only after the correct Admin authorization password is entered.
+                            This prevents accidental loss of a completed mission report.
+                        </p>
+                    </section>
+
+                </div>
+
+                <div class="p-5 md:p-6 flex justify-end border-t border-blue-800">
+                    <button id="btn-close-help-bottom" type="button" class="bg-blue-700 hover:bg-blue-600 text-black font-black uppercase tracking-widest py-3 px-6 rounded">
+                        [ CLOSE HELP ]
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: GAMEPLAY -->
+        <div id="screen-game" class="p-8 flex-1 flex flex-col hidden fade-in">
+            <div class="mb-4 flex justify-between items-end border-b border-blue-800/50 pb-2">
+                <span class="text-sm font-bold text-blue-600 uppercase tracking-widest">
+                    Location: <span class="text-blue-400">Room <span id="ui-q-current">1</span> of <span id="ui-q-total">10</span></span>
+                </span>
+            </div>
+
+            <!-- The "Lock" / Question -->
+            <div class="bg-red-950/20 border border-red-900 rounded p-6 mb-6 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-red-600 opacity-50"></div>
+                <p class="text-xs text-red-500 font-bold uppercase tracking-widest mb-3 animate-pulse">!! Syntax Anomaly Detected !!</p>
+                <p class="text-sm text-red-400/80 mb-2 uppercase">Corrupted Signal:</p>
+                <p id="question-text" class="text-xl md:text-2xl font-bold text-red-300 drop-shadow-[0_0_5px_rgba(248,113,113,0.5)]"></p>
+            </div>
+
+            <!-- Teacher Panel changed to Purple to contrast with the Blue theme -->
+            <div id="teacher-panel" class="hidden mb-6 p-4 bg-purple-950/30 border border-purple-900 rounded text-sm text-purple-400">
+                <p class="font-bold uppercase text-xs mb-2 tracking-widest text-purple-500">Admin Intel:</p>
+                <p class="mb-1"><span class="opacity-50">Target:</span> <span id="teacher-correct" class="text-purple-200"></span></p>
+                <p class="mb-1"><span class="opacity-50">Decryption 1:</span> <span id="teacher-hint1"></span></p>
+                <p><span class="opacity-50">Decryption 2:</span> <span id="teacher-hint2"></span></p>
+            </div>
+
+            <!-- Input Area -->
+            <div class="mb-6">
+                <label class="block text-xs font-bold text-blue-500 mb-2 uppercase tracking-widest">> Input Correction Code:</label>
+                <textarea id="answer-input" rows="2" placeholder="Type the fully corrected sentence here..." class="input-terminal w-full rounded px-4 py-3 resize-none text-lg md:text-xl"></textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 mb-6">
+                <button id="btn-submit" class="flex-1 bg-blue-600 hover:bg-blue-500 text-black font-black uppercase tracking-widest py-4 rounded shadow-[0_0_15px_rgba(30,64,175,0.8)] transition">
+                    Attempt Bypass
+                </button>
+                <button id="btn-next" class="flex-1 bg-blue-900 hover:bg-blue-800 border border-blue-500 text-blue-300 font-black uppercase tracking-widest py-4 rounded transition hidden">
+                    Proceed to Next Room ➔
+                </button>
+            </div>
+
+            <!-- Feedback Area -->
+            <div id="feedback-area" class="hidden p-4 rounded text-center font-bold text-lg border uppercase tracking-widest mb-6"></div>
+
+            <!-- Hints Section -->
+            <div class="mt-auto border-t border-blue-900/50 pt-6">
+                <h3 class="text-xs font-bold text-blue-700 uppercase mb-3 text-center tracking-widest">System Override Tools</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <button id="btn-hint-1" class="bg-orange-950/40 hover:bg-orange-900/60 text-orange-400 border border-orange-800 py-3 rounded text-sm font-bold uppercase tracking-wider transition disabled:opacity-30 disabled:cursor-not-allowed">
+                        Run Tool 1 <br><span class="text-[10px] font-normal opacity-70">-1 Integrity</span>
+                    </button>
+                    <button id="btn-hint-2" class="bg-orange-950/40 hover:bg-orange-900/60 text-orange-400 border border-orange-800 py-3 rounded text-sm font-bold uppercase tracking-wider transition disabled:opacity-30 disabled:cursor-not-allowed">
+                        Run Tool 2 <br><span class="text-[10px] font-normal opacity-70">-1 Integrity</span>
+                    </button>
+                    <button id="btn-hint-3" class="bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-800 py-3 rounded text-sm font-bold uppercase tracking-wider transition disabled:opacity-30 disabled:cursor-not-allowed">
+                        Force Override <br><span class="text-[10px] font-normal opacity-70">-2 Integrity</span>
+                    </button>
+                </div>
+                <div id="hint-display" class="mt-4 p-4 bg-black border border-orange-900 rounded text-sm text-orange-300 hidden shadow-[0_0_10px_rgba(154,52,18,0.2)]">
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: RESULTS / CERTIFICATE -->
+        <div id="screen-result" class="p-8 flex-1 flex flex-col items-center justify-center hidden fade-in">
+            <div class="bg-black border border-blue-500 rounded p-8 max-w-lg w-full text-center relative shadow-[0_0_30px_rgba(59,130,246,0.2)]">
+                
+                <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-blue-900 border border-blue-400 text-blue-300 px-6 py-1 font-bold uppercase tracking-widest text-xs">
+                    Mission Report
+                </div>
+
+                <h2 class="text-3xl md:text-4xl font-black text-blue-400 mt-6 mb-2 uppercase tracking-widest glitch-text">Escape Successful</h2>
+                <p class="text-blue-600 mb-8 uppercase text-sm">Agent <span id="cert-name" class="font-bold text-blue-300">Name</span> has breached all locks.</p>
+                
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="bg-blue-950/30 p-4 border border-blue-800 rounded">
+                        <p class="text-[10px] text-blue-600 font-bold uppercase tracking-widest">Final Integrity</p>
+                        <p class="text-3xl font-black text-blue-400" id="cert-score">0</p>
+                    </div>
+                    <div class="bg-blue-950/30 p-4 border border-blue-800 rounded">
+                        <p class="text-[10px] text-blue-600 font-bold uppercase tracking-widest">Time Elapsed</p>
+                        <p class="text-3xl font-black text-blue-400" id="cert-time">00:00</p>
+                    </div>
+                    <div class="bg-blue-950/30 p-4 border border-blue-800 rounded">
+                        <p class="text-[10px] text-blue-600 font-bold uppercase tracking-widest">Decrypt Accuracy</p>
+                        <p class="text-xl font-bold text-blue-500 mt-2" id="cert-accuracy">0%</p>
+                    </div>
+                    <div class="bg-blue-950/30 p-4 border border-blue-800 rounded">
+                        <p class="text-[10px] text-blue-600 font-bold uppercase tracking-widest">Tools Used</p>
+                        <p class="text-xl font-bold text-blue-500 mt-2" id="cert-hints">0</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-4 justify-center mt-6">
+                    <button id="btn-download" class="bg-blue-700 hover:bg-blue-600 text-black font-black uppercase tracking-widest py-3 px-6 rounded shadow-[0_0_10px_rgba(59,130,246,0.5)] transition flex items-center justify-center gap-2 text-sm w-full sm:w-auto">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                        Download Log
+                    </button>
+                </div>
+                
+                <div class="mt-8 pt-6 border-t border-blue-900/50 flex flex-col items-center gap-3 w-full">
+                    <label class="block text-[10px] font-bold text-blue-800 uppercase tracking-wider">Admin Authorization Required to Reboot</label>
+                    <div class="flex flex-col sm:flex-row gap-3 w-full max-w-sm justify-center">
+                        <input type="password" id="restart-password" placeholder="Admin Password" class="input-terminal flex-1 rounded px-4 py-2 text-sm text-center">
+                        <button id="btn-restart" class="bg-black hover:bg-blue-950 border border-blue-700 text-blue-400 font-bold uppercase tracking-widest py-2 px-6 rounded transition text-sm whitespace-nowrap">
+                            Reboot
+                        </button>
+                    </div>
+                    <div id="restart-error" class="text-red-500 text-xs font-bold hidden uppercase tracking-widest mt-1">Access Denied</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Logic (Original Core Logic Preserved) -->
+    <script>
+        // Game State
+        let allQuestions = [];
+        let gameQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timeElapsed = 0;
+        let timerInterval = null;
+        let studentName = '';
+        let isTeacherMode = false;
+        
+        // Performance Tracking Data
+        let performanceData = [];
+        let currentQAttempts = 0;
+        let currentQHintsUsed = 0; 
+        let totalHintsUsedGlobally = 0;
+        let startTimeForQuestion = 0;
+
+        // UI Elements
+        const screens = {
+            setup: document.getElementById('screen-setup'),
+            game: document.getElementById('screen-game'),
+            result: document.getElementById('screen-result')
+        };
+        const statsHeader = document.getElementById('game-stats');
+        
+        // Setup Elements
+        const fileInput = document.getElementById('json-upload');
+        const nameInput = document.getElementById('student-name');
+        const rangeStartInput = document.getElementById('range-start');
+        const rangeEndInput = document.getElementById('range-end');
+        const startBtn = document.getElementById('btn-start');
+        const setupError = document.getElementById('setup-error');
+        const teacherPasswordInput = document.getElementById('teacher-password');
+
+        // HELP Menu
+        const helpModal = document.getElementById('help-modal');
+        const helpOpenBtn = document.getElementById('btn-help');
+        const helpCloseBtn = document.getElementById('btn-close-help');
+        const helpCloseBottomBtn = document.getElementById('btn-close-help-bottom');
+
+        function openHelpMenu() {
+            helpModal.classList.remove('hidden');
+            helpModal.classList.add('flex');
+        }
+
+        function closeHelpMenu() {
+            helpModal.classList.add('hidden');
+            helpModal.classList.remove('flex');
+        }
+
+        helpOpenBtn.addEventListener('click', openHelpMenu);
+        helpCloseBtn.addEventListener('click', closeHelpMenu);
+        helpCloseBottomBtn.addEventListener('click', closeHelpMenu);
+
+        helpModal.addEventListener('click', (e) => {
+            if (e.target === helpModal) closeHelpMenu();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !helpModal.classList.contains('hidden')) {
+                closeHelpMenu();
+            }
+        });
+
+        // Password-protected JSON Generator Prompt
+        const JSON_GENERATOR_PROMPT = `Act as an expert English language teacher and linguistic analyst specializing in teaching English to native Hungarian speakers.
+
+I need you to generate a JSON file containing EXACTLY 30 English sentences that contain typical grammatical, lexical, or structural mistakes commonly made by Hungarian students.
+
+Target Level: [INSERT LEVEL]
+
+Grammar Focus Area: [INSERT FOCUS AREA]
+
+Please consider typical Hungarian interferences such as:
+
+Dropping the 's' in 3rd person singular.
+
+Confusion between Past Simple and Present Perfect.
+
+Misuse of prepositions (e.g., "depend of" instead of "depend on", "good in" instead of "good at").
+
+Word order issues (e.g., placing adverbs incorrectly, inverted word order in indirect questions).
+
+Misuse of articles (leaving them out or overusing "the").
+
+False friends or direct Hungarian-to-English translations (e.g., "I learn in the university" instead of "I study at university").
+
+Lexical / word-choice errors.
+
+Countable / uncountable noun errors.
+
+Provide the output strictly as a single JSON array of objects. Do not include any markdown formatting around the JSON, no explanations, just the raw JSON.
+
+Each object in the array must have the following exact keys and format:
+
+{
+
+"id": 1,
+
+"incorrect": "The sentence containing the typical Hungarian mistake.",
+
+"correct": "The grammatically perfect, corrected sentence.",
+
+"hint1": "A gentle hint pointing out the location or type of the mistake (e.g., 'Check the preposition used after the verb.'). Do not give the exact answer.",
+
+"hint2": "A stronger, more explicit grammatical hint explaining the rule (e.g., 'The verb depend is always followed by the preposition ON.'). Do not give the exact answer."
+
+}
+
+Ensure there are exactly 30 items in the array. Ensure that the "correct" sentence is written with proper capitalization and punctuation (ending with a period, question mark, or exclamation mark).`;
+        const PROMPT_PASSWORD = '1964';
+
+        const promptAccessBtn = document.getElementById('btn-prompt-access');
+        const promptPasswordModal = document.getElementById('prompt-password-modal');
+        const promptPasswordInput = document.getElementById('prompt-password-input');
+        const promptPasswordError = document.getElementById('prompt-password-error');
+        const unlockPromptBtn = document.getElementById('btn-unlock-prompt');
+        const closePromptPasswordBtn = document.getElementById('btn-close-prompt-password');
+
+        const jsonPromptModal = document.getElementById('json-prompt-modal');
+        const jsonPromptText = document.getElementById('json-generator-prompt-text');
+        const copyPromptBtn = document.getElementById('btn-copy-prompt');
+        const promptCopyStatus = document.getElementById('prompt-copy-status');
+        const closeJsonPromptBtn = document.getElementById('btn-close-json-prompt');
+        const closeJsonPromptBottomBtn = document.getElementById('btn-close-json-prompt-bottom');
+
+        function openPromptPasswordModal() {
+            promptPasswordInput.value = '';
+            promptPasswordError.classList.add('hidden');
+            promptPasswordModal.classList.remove('hidden');
+            promptPasswordModal.classList.add('flex');
+            setTimeout(() => promptPasswordInput.focus(), 50);
+        }
+
+        function closePromptPasswordModal() {
+            promptPasswordModal.classList.add('hidden');
+            promptPasswordModal.classList.remove('flex');
+            promptPasswordInput.value = '';
+            promptPasswordError.classList.add('hidden');
+        }
+
+        function openJsonPromptMenu() {
+            closePromptPasswordModal();
+            jsonPromptText.textContent = JSON_GENERATOR_PROMPT;
+            promptCopyStatus.classList.add('hidden');
+            jsonPromptModal.classList.remove('hidden');
+            jsonPromptModal.classList.add('flex');
+        }
+
+        function closeJsonPromptMenu() {
+            jsonPromptModal.classList.add('hidden');
+            jsonPromptModal.classList.remove('flex');
+        }
+
+        function tryUnlockPrompt() {
+            if (promptPasswordInput.value === PROMPT_PASSWORD) {
+                openJsonPromptMenu();
+            } else {
+                promptPasswordError.classList.remove('hidden');
+                promptPasswordInput.select();
+            }
+        }
+
+        promptAccessBtn.addEventListener('click', openPromptPasswordModal);
+        unlockPromptBtn.addEventListener('click', tryUnlockPrompt);
+        closePromptPasswordBtn.addEventListener('click', closePromptPasswordModal);
+        closeJsonPromptBtn.addEventListener('click', closeJsonPromptMenu);
+        closeJsonPromptBottomBtn.addEventListener('click', closeJsonPromptMenu);
+
+        promptPasswordInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') tryUnlockPrompt();
+        });
+
+        promptPasswordModal.addEventListener('click', (e) => {
+            if (e.target === promptPasswordModal) closePromptPasswordModal();
+        });
+
+        jsonPromptModal.addEventListener('click', (e) => {
+            if (e.target === jsonPromptModal) closeJsonPromptMenu();
+        });
+
+        copyPromptBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(JSON_GENERATOR_PROMPT);
+            } catch (err) {
+                const temp = document.createElement('textarea');
+                temp.value = JSON_GENERATOR_PROMPT;
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                temp.remove();
+            }
+            promptCopyStatus.classList.remove('hidden');
+            setTimeout(() => promptCopyStatus.classList.add('hidden'), 1800);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!promptPasswordModal.classList.contains('hidden')) closePromptPasswordModal();
+                if (!jsonPromptModal.classList.contains('hidden')) closeJsonPromptMenu();
+            }
+        });
+
+        // Game Elements
+        const uiScore = document.getElementById('ui-score');
+        const uiTime = document.getElementById('ui-time');
+        const uiQCurrent = document.getElementById('ui-q-current');
+        const uiQTotal = document.getElementById('ui-q-total');
+        const questionText = document.getElementById('question-text');
+        const answerInput = document.getElementById('answer-input');
+        const submitBtn = document.getElementById('btn-submit');
+        const nextBtn = document.getElementById('btn-next');
+        const feedbackArea = document.getElementById('feedback-area');
+        
+        const hint1Btn = document.getElementById('btn-hint-1');
+        const hint2Btn = document.getElementById('btn-hint-2');
+        const hint3Btn = document.getElementById('btn-hint-3');
+        const hintDisplay = document.getElementById('hint-display');
+
+        const teacherPanel = document.getElementById('teacher-panel');
+        const teacherCorrect = document.getElementById('teacher-correct');
+        const teacherHint1 = document.getElementById('teacher-hint1');
+        const teacherHint2 = document.getElementById('teacher-hint2');
+
+        // File Upload Handling
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    allQuestions = JSON.parse(event.target.result);
+                    if (!Array.isArray(allQuestions) || allQuestions.length === 0) {
+                        throw new Error("Invalid format. Matrix must be an array.");
+                    }
+                    if (!allQuestions[0].incorrect || !allQuestions[0].correct) {
+                        throw new Error("Data corruption. Missing required fields.");
+                    }
+                    rangeStartInput.max = allQuestions.length;
+                    rangeEndInput.max = allQuestions.length;
+                    rangeEndInput.value = Math.min(10, allQuestions.length);
+                    setupError.classList.add('hidden');
+                } catch (err) {
+                    setupError.textContent = "UPLOAD FAILED: " + err.message;
+                    setupError.classList.remove('hidden');
+                    fileInput.value = ''; 
+                    allQuestions = [];
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Start Game
+        startBtn.addEventListener('click', () => {
+            studentName = nameInput.value.trim();
+            if (!studentName) {
+                showSetupError("ERROR: Agent Alias required.");
+                return;
+            }
+            if (allQuestions.length === 0) {
+                showSetupError("ERROR: Matrix file not loaded.");
+                return;
+            }
+            
+            let startIdx = parseInt(rangeStartInput.value);
+            let endIdx = parseInt(rangeEndInput.value);
+
+            if (isNaN(startIdx) || isNaN(endIdx) || startIdx < 1 || endIdx > allQuestions.length || startIdx > endIdx) {
+                showSetupError(`ERROR: Invalid range (1 to ${allQuestions.length}).`);
+                return;
+            }
+
+            // Select the specific range of questions
+            gameQuestions = allQuestions.slice(startIdx - 1, endIdx);
+            
+            // Check Teacher Mode
+            isTeacherMode = (teacherPasswordInput.value === 'Silentknight64');
+            
+            // Reset Game State
+            currentQuestionIndex = 0;
+            score = 0;
+            timeElapsed = 0;
+            performanceData = [];
+            totalHintsUsedGlobally = 0;
+            updateScoreUI();
+            
+            // UI Transitions
+            screens.setup.classList.add('hidden');
+            screens.game.classList.remove('hidden');
+            statsHeader.classList.remove('hidden');
+            uiQTotal.textContent = gameQuestions.length;
+
+            startTimer();
+            loadQuestion();
+        });
+
+        function showSetupError(msg) {
+            setupError.textContent = msg;
+            setupError.classList.remove('hidden');
+        }
+
+        // Timer Logic
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeElapsed++;
+                updateTimeUI();
+            }, 1000);
+        }
+
+        function updateTimeUI() {
+            const m = Math.floor(timeElapsed / 60).toString().padStart(2, '0');
+            const s = (timeElapsed % 60).toString().padStart(2, '0');
+            uiTime.textContent = `${m}:${s}`;
+        }
+
+        function updateScoreUI() {
+            uiScore.textContent = score;
+        }
+
+        // Load Question
+        function loadQuestion() {
+            const q = gameQuestions[currentQuestionIndex];
+            uiQCurrent.textContent = currentQuestionIndex + 1;
+            questionText.textContent = q.incorrect;
+            
+            // Reset question state
+            answerInput.value = '';
+            answerInput.disabled = false;
+            answerInput.focus();
+            
+            currentQAttempts = 0;
+            currentQHintsUsed = 0;
+            startTimeForQuestion = Date.now();
+
+            // Reset Buttons & Feedback
+            submitBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            hideFeedback();
+            
+            // Teacher Mode Adjustments
+            if (isTeacherMode) {
+                teacherPanel.classList.remove('hidden');
+                teacherCorrect.textContent = q.correct;
+                teacherHint1.textContent = q.hint1;
+                teacherHint2.textContent = q.hint2;
+                nextBtn.classList.remove('hidden'); 
+            } else {
+                teacherPanel.classList.add('hidden');
+            }
+            
+            // Reset Hints
+            hint1Btn.disabled = false;
+            hint2Btn.disabled = true; 
+            hint3Btn.disabled = true;
+            hintDisplay.classList.add('hidden');
+            hintDisplay.innerHTML = '';
+        }
+
+        // Helper: Clean string for comparison
+        function cleanString(str) {
+            return str.trim()
+                      .toLowerCase()
+                      .replace(/\s+/g, ' ')
+                      .replace(/[.!?]+$/, '');
+        }
+
+        // Check Answer
+        submitBtn.addEventListener('click', () => {
+            const userText = answerInput.value;
+            if (!userText.trim()) return;
+
+            currentQAttempts++;
+            const q = gameQuestions[currentQuestionIndex];
+            
+            const cleanUser = cleanString(userText);
+            const cleanCorrect = cleanString(q.correct);
+
+            if (cleanUser === cleanCorrect) {
+                handleCorrectAnswer(userText);
+            } else {
+                handleIncorrectAnswer();
+            }
+        });
+
+        // Allow Enter key to submit
+        answerInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitBtn.click();
+            }
+        });
+
+        function handleCorrectAnswer(finalText) {
+            score += 1; 
+            updateScoreUI();
+
+            showFeedback('ACCESS GRANTED. LOCK BYPASSED.', 'success');
+            answerInput.disabled = true;
+            submitBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+            
+            hint1Btn.disabled = true;
+            hint2Btn.disabled = true;
+            hint3Btn.disabled = true;
+
+            recordQuestionPerformance(true, finalText);
+        }
+
+        function handleIncorrectAnswer() {
+            score -= 1;
+            updateScoreUI();
+            
+            showFeedback('ACCESS DENIED. ANOMALY PERSISTS.', 'error');
+            
+            answerInput.classList.add('translate-x-1');
+            setTimeout(() => answerInput.classList.remove('translate-x-1'), 100);
+            setTimeout(() => answerInput.classList.add('-translate-x-1'), 200);
+            setTimeout(() => answerInput.classList.remove('-translate-x-1'), 300);
+        }
+
+        // Hint Logic
+        hint1Btn.addEventListener('click', () => {
+            useHint(1);
+            hint1Btn.disabled = true;
+            hint2Btn.disabled = false;
+        });
+
+        hint2Btn.addEventListener('click', () => {
+            useHint(2);
+            hint2Btn.disabled = true;
+            hint3Btn.disabled = false;
+        });
+
+        hint3Btn.addEventListener('click', () => {
+            useHint(3);
+            hint3Btn.disabled = true;
+            
+            const q = gameQuestions[currentQuestionIndex];
+            answerInput.value = q.correct;
+            showFeedback('OVERRIDE FORCED. ROOM UNLOCKED.', 'warning');
+            
+            answerInput.disabled = true;
+            submitBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+            
+            recordQuestionPerformance(false, q.correct);
+        });
+
+        function useHint(level) {
+            currentQHintsUsed = level;
+            totalHintsUsedGlobally++;
+            const q = gameQuestions[currentQuestionIndex];
+            
+            let penalty = (level === 3) ? 2 : 1;
+            score -= penalty;
+            updateScoreUI();
+
+            hintDisplay.classList.remove('hidden');
+            
+            if (level === 1) {
+                hintDisplay.innerHTML = `<span class="opacity-70">> Running Tool 1...</span><br><strong class="text-orange-200">Result:</strong> ${q.hint1}`;
+            } else if (level === 2) {
+                hintDisplay.innerHTML = `<span class="opacity-70">> Running Tool 1...</span><br><strong class="text-orange-200">Result:</strong> ${q.hint1}<br><br><span class="opacity-70">> Running Tool 2...</span><br><strong class="text-orange-200">Result:</strong> ${q.hint2}`;
+            } else if (level === 3) {
+                hintDisplay.innerHTML = `<span class="text-red-400">> ADMIN OVERRIDE ACCEPTED. SYNTAX INJECTED.</span>`;
+            }
+        }
+
+        // Next Question
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < gameQuestions.length) {
+                loadQuestion();
+            } else {
+                endGame();
+            }
+        });
+
+        // Record Performance
+        function recordQuestionPerformance(isCorrect, finalUserAnswer) {
+            const timeSpent = Math.floor((Date.now() - startTimeForQuestion) / 1000);
+            const q = gameQuestions[currentQuestionIndex];
+            
+            performanceData.push({
+                questionId: q.id || (currentQuestionIndex + 1),
+                incorrectSentence: q.incorrect,
+                targetCorrectSentence: q.correct,
+                studentFinalAnswer: finalUserAnswer,
+                attempts: currentQAttempts,
+                hintsUsed: currentQHintsUsed,
+                solvedIndependently: isCorrect,
+                timeSpentSeconds: timeSpent
+            });
+        }
+
+        // UI Feedback Helpers (Updated for theme)
+        function showFeedback(msg, type) {
+            feedbackArea.textContent = msg;
+            feedbackArea.classList.remove('hidden', 'bg-blue-950', 'text-blue-400', 'border-blue-600', 'bg-red-950', 'text-red-400', 'border-red-600', 'bg-orange-950', 'text-orange-400', 'border-orange-600');
+            
+            if (type === 'success') {
+                feedbackArea.classList.add('bg-blue-950', 'text-blue-400', 'border-blue-600');
+            } else if (type === 'error') {
+                feedbackArea.classList.add('bg-red-950', 'text-red-400', 'border-red-600');
+            } else if (type === 'warning') {
+                feedbackArea.classList.add('bg-orange-950', 'text-orange-400', 'border-orange-600');
+            }
+        }
+        function hideFeedback() {
+            feedbackArea.classList.add('hidden');
+        }
+
+        // End Game & Certificates
+        function endGame() {
+            clearInterval(timerInterval);
+            
+            screens.game.classList.add('hidden');
+            statsHeader.classList.add('hidden');
+            screens.result.classList.remove('hidden');
+
+            const independentlySolved = performanceData.filter(p => p.solvedIndependently).length;
+            const accuracy = Math.round((independentlySolved / gameQuestions.length) * 100);
+
+            document.getElementById('cert-name').textContent = studentName;
+            document.getElementById('cert-score').textContent = score;
+            document.getElementById('cert-time').textContent = uiTime.textContent;
+            document.getElementById('cert-accuracy').textContent = `${independentlySolved}/${gameQuestions.length} (${accuracy}%)`;
+            document.getElementById('cert-hints').textContent = totalHintsUsedGlobally;
+        }
+
+        // Download Performance Data
+        document.getElementById('btn-download').addEventListener('click', () => {
+            const independentlySolved = performanceData.filter(p => p.solvedIndependently).length;
+            
+            const finalReport = {
+                agentAlias: studentName,
+                missionDate: new Date().toISOString(),
+                totalLocks: gameQuestions.length,
+                finalIntegrityLevel: score,
+                totalTimeSeconds: timeElapsed,
+                decryptionAccuracyPercentage: Math.round((independentlySolved / gameQuestions.length) * 100),
+                totalOverrideToolsUsed: totalHintsUsedGlobally,
+                detailedLog: performanceData
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(finalReport, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", `agent_log_${studentName.replace(/\s+/g, '_')}_${new Date().getTime()}.json`);
+            document.body.appendChild(downloadAnchorNode); 
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        });
+
+        // Restart
+        const restartPasswordInput = document.getElementById('restart-password');
+        const restartError = document.getElementById('restart-error');
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+            if (restartPasswordInput.value === 'Silentknight64') {
+                restartError.classList.add('hidden');
+                restartPasswordInput.value = '';
+                screens.result.classList.add('hidden');
+                screens.setup.classList.remove('hidden');
+                teacherPasswordInput.value = '';
+            } else {
+                restartError.classList.remove('hidden');
+                restartPasswordInput.classList.add('border-red-500');
+                setTimeout(() => restartPasswordInput.classList.remove('border-red-500'), 1000);
+            }
+        });
+
+    </script>
+</body>
+</html>
